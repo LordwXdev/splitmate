@@ -1,0 +1,16 @@
+{
+  "name": "splitmate",
+  "version": "1.0.0",
+  "description": "SplitMate: a shared expense splitter (term project, group NDHUSurvivors)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node scripts/api-test.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "sql.js": "^1.17.0"
+  }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SplitMate</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar" hidden>
+    <a class="logo" href="#/groups"><span class="logo-mark">S</span>SplitMate</a>
+    <nav>
+      <a href="#/groups" data-nav="groups">Groups</a>
+      <a href="#/profile" data-nav="profile">Profile</a>
+    </nav>
+    <div class="who">
+      <span id="who-name"></span>
+      <button class="btn ghost small" id="logout-btn">Log out</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <dialog id="modal"><div id="modal-body"></div></dialog>
+  <div id="toasts"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
