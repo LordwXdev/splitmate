@@ -117,6 +117,9 @@ db.ready.then(() => { const server = app.listen(0, async () => {
     r = await call('GET', '/groups', null, B);
     check('GET /groups shows myBalance', r.data.length === 1 && typeof r.data[0].myBalance === 'number');
 
+    r = await call('GET', `/groups/${gid}/export`, null, A);
+    check('GET /groups/:id/export (backup data)', r.status === 200 && r.data.members.length === 3 && Array.isArray(r.data.expenses) && !!r.data.exportedAt);
+
     console.log('\nCleanup');
     r = await call('DELETE', `/groups/${gid}/members/${carolId}`, null, A);
     check('remove member with balance → 400', r.status === 400);

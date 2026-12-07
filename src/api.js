@@ -196,6 +196,9 @@ router.post('/auth/login', h((req, res) => {
   ok(res, { token, user: publicUser(user) });
 }));
 
+// health check (used by the desktop app to see if a server is already running)
+router.get('/health', (req, res) => ok(res, { app: 'splitmate' }));
+
 router.use(auth); // everything below needs a token
 
 router.post('/auth/logout', h((req, res) => {
@@ -418,6 +421,17 @@ router.get('/groups/:groupId/report', h((req, res) => {
     share: expenses.reduce((s, e) => s + (e.shares.find((x) => x.userId === m.id)?.amount || 0), 0),
   }));
   ok(res, { month, total, byCategory, byMember, expenses });
+}));
+
+// All group data in one object (used by Electron backup)
+router.get('/groups/:groupId/export', h((req, res) => {
+  const g = loadGroup(+req.params.groupId, req.user.id);
+  const expenses = db.prepare('SELECT * FROM expenses WHERE group_id = ? ORDER BY date DESC, id DESC').all(g.id).map(expenseObject);
+  const payments = db.prepare('SELECT * FROM payments WHERE group_id = ? ORDER BY date DESC, id DESC').all(g.id).map(paymentObject);
+  ok(res, {
+    group: { id: g.id, name: g.name, ownerId: g.owner_id, createdAt: g.created_at },
+    members: groupMembers(g.id), expenses, payments, exportedAt: nowISO(),
+  });
 }));
 
 router.get('/categories', (req, res) => ok(res, CATEGORIES));
