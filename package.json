@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "desktop": "electron desktop/main.js",
     "seed": "node scripts/seed.js",
     "test": "node scripts/api-test.js"
   },
@@ -12,5 +13,8 @@
   "dependencies": {
     "express": "^5.3.0",
     "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
   }
 }
