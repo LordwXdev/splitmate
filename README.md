@@ -1,135 +1,163 @@
 # SplitMate
 
-A shared expense splitter for roommates, friends and trips.
-Term project by group NDHUSurvivors.
+Split shared costs with roommates, friends and travel buddies, and settle up with the fewest payments.
 
-SplitMate keeps track of shared costs, shows each person's balance, and finds the fewest payments needed to settle up.
-There is one REST API (Node.js + Express + SQLite) and two clients that use it: the **browser** client and the **Electron desktop** app.
+SplitMate keeps a shared list of who paid for what, works out where everyone stands, and tells you exactly who should pay whom to make everyone even. It runs in the browser and as a desktop app, with both using the same server.
 
-## How to run
+![Balances in a group](docs/screenshots/balances.png)
 
-You need Node.js 18 or newer (https://nodejs.org).
+## Features
 
-**Windows**
+**Groups and expenses**
+- Create a group for a flat, a trip or a dinner, and invite people by email
+- Add expenses with a description, amount, date, category, who paid and who shares it
+- Costs are split equally, and leftover dollars are handled so totals always match
+- Filter expenses by month, category or who paid
 
-- Browser version: double-click `start.bat`, then use http://localhost:3000
-- Desktop version: double-click `start-desktop.bat`
+**Balances and settling up**
+- See what each person paid, their share, and whether they owe or are owed
+- Get the shortest list of payments that makes everyone even
+- Record payments with one click and keep a full payment history
+- Monthly summary by category and by person
 
-The first time, these install the packages (about a minute, Electron is around 100 MB).
+**Desktop app (Electron)**
+- Import a bank statement CSV, preview it, and choose which rows to add
+- Export a monthly report as PDF or CSV
+- Back up every group to a JSON file, plus an automatic backup when the app closes
+- Open old backups in a read-only view, even offline
+- Desktop notifications when someone adds an expense or your debt passes a limit you set
+- An activity log file of everything you do
 
-**Any system, from a terminal in this folder**
+| Expenses | Monthly summary |
+| --- | --- |
+| ![Expenses](docs/screenshots/expenses.png) | ![Monthly summary](docs/screenshots/summary.png) |
+
+| Desktop: CSV import | Desktop: activity log |
+| --- | --- |
+| ![CSV import](docs/screenshots/desktop-import.png) | ![Activity log](docs/screenshots/desktop-log.png) |
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 18 or newer.
 
 ```bash
+git clone https://github.com/LordwXdev/splitmate.git
+cd splitmate
 npm install
-npm start          # browser version: open http://localhost:3000
-npm run desktop    # desktop version (Electron)
 ```
 
-The desktop app uses the server if it is already running. If not, it starts the server by itself.
-On the first start, demo data is added. Demo accounts (password `password123`):
-alice@example.com, bob@example.com, carol@example.com, dave@example.com.
-The login page has buttons that fill these in.
+**Run in the browser**
 
-Other commands:
+```bash
+npm start
+```
 
-- `npm test` checks every API endpoint (39 checks, uses a separate test database)
-- `npm run seed` resets the demo data
+Then open http://localhost:3000.
 
-## What is done, by section of the spec
+**Run the desktop app**
 
-### 2. Browser client
+```bash
+npm run desktop
+```
 
-| Function | Where in the app |
+The desktop app uses the server if one is already running. If not, it starts one by itself.
+On Ubuntu, if the window does not open because of a sandbox error, run `npm run desktop -- --no-sandbox`.
+
+On Windows you can also double-click `start.bat` (browser) or `start-desktop.bat` (desktop).
+
+**Demo accounts**
+
+The first start fills the database with sample groups. Log in with any of these, password `password123`:
+
+`alice@example.com`, `bob@example.com`, `carol@example.com`, `dave@example.com`
+
+To reset the sample data, run `npm run seed`.
+
+## How it works
+
+```
+Browser  ──┐
+           ├──>  REST API (Node.js + Express)  ──>  SQLite
+Desktop  ──┘
+   │
+   ├─ renderer: the same web client as the browser
+   ├─ preload.js: a small, safe API for the page
+   └─ main.js: files, dialogs, PDF, backups, notifications
+```
+
+There is one REST API, and both clients talk to it. The desktop app loads the same web client and adds features that need the computer. The page never touches files directly. It asks the Electron main process through IPC, and `preload.js` only exposes a short list of functions (`contextIsolation` on, `nodeIntegration` off, `sandbox` on).
+
+**The math**
+- Every expense is split equally. If it does not divide evenly, the extra dollars go to the first people, so 100 split three ways is 34, 33, 33.
+- A person's balance is what they paid, minus their share, plus payments they sent, minus payments they received. All balances add up to zero.
+- To settle up, the person who owes the most pays the person owed the most, and this repeats until everyone is even.
+
+## Tech stack
+
+| Part | Built with |
 | --- | --- |
-| Sign up, log in, log out | Login page, "Log out" at the bottom of the sidebar |
-| Groups: create, rename, delete, list with my balance | "New" in the sidebar. Rename and delete are in a group's Members tab (owner only) |
-| Members: invite by email, remove (owner only, balance must be 0) | Members tab |
-| Add expense (description, amount, date, category, who paid, who shares) | "Add expense" button |
-| Edit or delete an expense | Click any expense row |
-| Expense list, newest first, filter by month, category or payer | Expenses tab |
-| Balances: paid, share and net for each person | Balances tab |
-| Settle up: suggested payments, record a payment | Balances tab ("I paid this", "Record a payment") |
-| Payment history | Payments tab (you can delete your own payments) |
-| Monthly summary by category and by member | Monthly summary tab |
-| Profile: change name and password | Profile |
+| Server | Node.js, Express |
+| Database | SQLite through sql.js (pure JavaScript, nothing to compile) |
+| Web client | Plain HTML, CSS and JavaScript, no framework |
+| Desktop | Electron |
+| Auth | Token sessions, passwords hashed with scrypt and a random salt |
 
-### 3. Electron client
+## API
 
-The desktop app has every browser function, plus the items below. The web page never touches files.
-It calls the main process through IPC, using `desktop/preload.js`, which exposes a small API with `contextBridge`
-(`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`).
+All endpoints start with `/api`, use JSON, and need an `Authorization: Bearer <token>` header except register and login.
+Responses look like `{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code": "...", "message": "..." } }`.
+Amounts are whole numbers in TWD, and dates use `YYYY-MM-DD`.
 
-| Function | IPC channel | In the app |
+| Method | Endpoint | What it does |
 | --- | --- | --- |
-| Action log file `splitmate-log.txt` in the user data folder | `log:write` | Automatic on every action and every API error |
-| View and clear the log | `log:read`, `log:clear` | Sidebar, "Activity log" |
-| Import a bank CSV with a native file picker, preview, pick rows | `csv:import` | Group page, "Import CSV" (try `samples/bank-statement-december.csv`) |
-| Export monthly report as .csv, or .pdf with `webContents.printToPDF` | `report:export` | Group page, "Export report" |
-| Backup of all groups to a .json file in a folder you pick, and automatically when the app closes | `backup:save` | Sidebar, "Backups" |
-| Open a backup file read-only (works without internet) | `backup:open` | Sidebar, "Backups", "Open backup file" |
-| Desktop notification when someone adds an expense, or when you owe more than a set amount | `notify:show` | Set the amount in Profile |
+| POST | `/auth/register` | Create an account |
+| POST | `/auth/login` | Log in and get a token |
+| POST | `/auth/logout` | End the session |
+| GET, PUT | `/users/me` | Read or update your profile |
+| GET, POST | `/groups` | List your groups, or create one |
+| GET, PUT, DELETE | `/groups/:groupId` | Read, rename or delete a group |
+| POST | `/groups/:groupId/members` | Add a member by email |
+| DELETE | `/groups/:groupId/members/:userId` | Remove a member with a zero balance |
+| GET, POST | `/groups/:groupId/expenses` | List (with `month`, `category`, `paidBy` filters) or add expenses |
+| POST | `/groups/:groupId/expenses/import` | Add many expenses at once |
+| GET, PUT, DELETE | `/expenses/:expenseId` | Read, edit or delete an expense |
+| GET | `/groups/:groupId/balances` | Balances and suggested payments |
+| GET, POST | `/groups/:groupId/payments` | Payment history, or record a payment |
+| DELETE | `/payments/:paymentId` | Delete a payment you made |
+| GET | `/groups/:groupId/report?month=YYYY-MM` | Monthly summary |
+| GET | `/groups/:groupId/export` | All data for one group (used for backups) |
 
-Log line format (tab separated), as in the spec:
+## Tests
 
-```
-2026-11-25T09:10:44+08:00	user=alice@example.com	action=ADD_EXPENSE	groupId=3	amount=900
-```
-
-Logged actions: LOGIN, LOGOUT, CREATE_GROUP, DELETE_GROUP, ADD_MEMBER, ADD_EXPENSE, EDIT_EXPENSE, DELETE_EXPENSE,
-IMPORT_CSV, EXPORT_REPORT, BACKUP, RECORD_PAYMENT and every API error (API_ERROR). Also RENAME_GROUP, REMOVE_MEMBER, DELETE_PAYMENT and UPDATE_PROFILE.
-
-CSV import format: `date,description,amount` with an optional `category` column. A header row is optional.
-Dates like `2026/12/04` are accepted, and bank debits like `-642` become 642.
-
-### 4. Android
-
-Ideas only, as in the spec. The Android app would use the same REST API, so the server needs no changes.
-
-### 6. REST API
-
-Every endpoint in sections 6.2 to 6.6 is built, with the `{ ok, data }` and `{ ok, error: { code, message } }` format
-and the status codes 200, 201, 400, 401, 403, 404 and 500. Amounts are whole TWD, dates are YYYY-MM-DD.
-Two small extras: `GET /api/health` (the desktop app uses it to see if a server is running) and `GET /api/categories`.
-
-## Demo plan (about 8 minutes)
-
-1. `npm test`: every endpoint passes.
-2. `npm start`, open http://localhost:3000, log in as **Alice**. Overview shows what others owe her and what she owes.
-3. Open **Apartment 5F**. Filter the expenses (for example "Paid by Bob").
-4. **Add expense**: "Bubble tea", 195, split by all three. Click it to edit the amount and watch the shares change. Delete it.
-5. **Balances**: the bars show who is above and below zero. Settle up lists the fewest payments.
-6. Log out, log in as **Bob**, click **I paid this**. His balance goes to 0 and the payment appears in Payments.
-7. **Monthly summary**: use the arrows to go to November 2026.
-8. **Members**: invite dave@example.com. Try removing someone who still owes money: the server refuses.
-9. Close the browser and run `npm run desktop`. Log in as Alice.
-10. **Import CSV** with `samples/bank-statement-december.csv`. One bad row is skipped, untick a row, import.
-11. **Export report** for November as PDF, then as CSV. Open the files.
-12. **Backups**: back up now, then open the file to see the read-only view.
-13. **Profile**: send a test notification. In the browser, log in as Bob and add an expense: Alice's desktop app shows a notification within 15 seconds.
-14. **Activity log**: every action above is in the file. Close the app, and an automatic backup is saved.
-
-## Project layout
-
-```
-server.js               starts the server (npm start)
-src/start.js            shared server start (used by server.js and the desktop app)
-src/app.js              Express app: static files and /api
-src/api.js              all REST endpoints, balances and settle-up logic
-src/db.js               SQLite tables (sql.js, pure JavaScript, nothing to compile)
-public/                 web client: index.html, app.js, style.css, fonts
-desktop/main.js         Electron main process: IPC handlers, dialogs, PDF, backups, notifications
-desktop/preload.js      the safe API the page can use (window.splitmate)
-scripts/seed.js         demo data
-scripts/api-test.js     endpoint checks
-samples/                example bank CSV for the import
+```bash
+npm test
 ```
 
-## How the math works
+This runs 39 checks against every endpoint, including error cases like a wrong password, a missing token, or a non-owner trying to delete a group. It uses its own temporary database, so your data is not touched.
 
-- Every expense is split equally. Leftover dollars go to the first people, so 100 split 3 ways is 34, 33, 33.
-- Balance = paid − share + payments sent − payments received. All balances add up to 0.
-- Settle up: the person who owes the most pays the person owed the most, then repeat. This gives the fewest payments in normal cases.
+## Project structure
 
-## Fonts
+```
+server.js            start the server
+src/                 Express app, REST API, database
+public/              web client (HTML, CSS, JavaScript, fonts)
+desktop/             Electron main process and preload bridge
+scripts/             sample data and API tests
+samples/             example bank CSV for the import feature
+docs/screenshots/    images used in this README
+```
 
-Bricolage Grotesque and Golos Text, both under the SIL Open Font License, are included in `public/fonts`.
+## Roadmap
+
+- Android app using the same REST API
+- Uneven splits (by percentage or exact amounts)
+- Multiple currencies
+- Receipt photos on expenses
+
+## Background
+
+SplitMate started as the term project for our university Web Programming course, where the brief was to build one REST API with a browser client and an Electron desktop client. We built it as if it were a real product, and kept going from there.
+
+## Credits
+
+Fonts: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Golos Text](https://fonts.google.com/specimen/Golos+Text), both under the SIL Open Font License.
