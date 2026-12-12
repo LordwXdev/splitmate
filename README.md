@@ -156,7 +156,7 @@ docs/screenshots/    images used in this README
 
 ## Background
 
-SplitMate started as the term project for our university Web Programming course, where the brief was to build one REST API with a browser client and an Electron desktop client. We built it as if it were a real product, and kept going from there.
+SplitMate started as the term project for our university Web Programming course, where the brief was to build one REST API with a browser client and an Electron desktop client. We built it as a group as if it were a real product, and kept going from there..
 
 ## Credits
 
