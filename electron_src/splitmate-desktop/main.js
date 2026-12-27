@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = Number(process.env.PORT) || 3000;
-let serverUrl = `http://localhost:${PORT}`;
+const serverUrl = process.env.SERVER_URL || `http://localhost:${PORT}`;
 let win = null;
 
 // ---------- files in the app's user data folder ----------
@@ -228,24 +228,14 @@ ipcMain.on('notify:show', (e, { title, body }) => {
 });
 
 // ---------- server ----------
+// The desktop app is a client: it connects to the SplitMate server over HTTP.
+// Start the server first (see README.md).
 async function serverIsUp(url) {
   try {
     const r = await fetch(url + '/api/health');
     const j = await r.json();
     return j.ok && j.data.app === 'splitmate';
   } catch { return false; }
-}
-
-async function ensureServer() {
-  if (await serverIsUp(serverUrl)) return; // a server is already running (npm start)
-  const { startServer } = require('../src/start');
-  try {
-    await startServer(PORT);
-  } catch (err) {
-    if (err.code !== 'EADDRINUSE') throw err;
-    await startServer(PORT + 1); // port taken by another program
-    serverUrl = `http://localhost:${PORT + 1}`;
-  }
 }
 
 // ---------- window ----------
@@ -291,10 +281,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.setAppUserModelId('com.ndhusurvivors.splitmate'); // needed for notifications on Windows
   app.whenReady().then(async () => {
-    try {
-      await ensureServer();
-    } catch (err) {
-      dialog.showErrorBox('SplitMate', 'The server could not start: ' + err.message);
+    if (!(await serverIsUp(serverUrl))) {
+      dialog.showErrorBox('SplitMate', `Cannot reach the SplitMate server at ${serverUrl}.\n\nStart the server first (npm start in server_src/splitmate-server), then open the desktop app again.`);
       app.quit();
       return;
     }

@@ -1,0 +1,13 @@
+{
+  "name": "splitmate-desktop",
+  "version": "1.0.0",
+  "description": "SplitMate desktop client (Electron). Connects to the SplitMate server.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}
