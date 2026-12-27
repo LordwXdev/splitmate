@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1F4E79</color>
+    <color name="primary_dark">#163A5A</color>
+    <color name="accent">#2E7D32</color>
+    <color name="text">#1B1F23</color>
+    <color name="muted">#6A737D</color>
+    <color name="owed">#2E7D32</color>
+    <color name="owes">#C62828</color>
+    <color name="card">#FFFFFF</color>
+    <color name="background">#EDF0F3</color>
+</resources>
