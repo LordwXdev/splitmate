@@ -10,6 +10,6 @@ if not exist node_modules (
   echo Installing packages, please wait...
   call npm install
 )
-start "" http://localhost:3000
+start "" http://127.0.0.1:3000
 node server.js
 pause
