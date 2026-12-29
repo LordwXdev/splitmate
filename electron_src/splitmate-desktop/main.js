@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = Number(process.env.PORT) || 3000;
-const serverUrl = process.env.SERVER_URL || `http://localhost:${PORT}`;
+const serverUrl = process.env.SERVER_URL || `http://127.0.0.1:${PORT}`;
 let win = null;
 
 // ---------- files in the app's user data folder ----------
