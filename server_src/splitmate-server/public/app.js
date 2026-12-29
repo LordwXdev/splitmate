@@ -923,7 +923,7 @@ if (desk) {
 
 // ================= start =================
 if (location.protocol === 'file:') {
-  root.innerHTML = `<div class="file-msg"><h1>Start the server first</h1><p class="muted">Do not open index.html directly. Double-click start.bat (or run npm start), then open http://localhost:3000.</p></div>`;
+  root.innerHTML = `<div class="file-msg"><h1>Start the server first</h1><p class="muted">Do not open index.html directly. Double-click start.bat (or run npm start), then open http://127.0.0.1:3000.</p></div>`;
 } else {
   router();
 }
