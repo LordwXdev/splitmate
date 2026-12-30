@@ -14,7 +14,7 @@ SplitMate has three clients that all use the same server, so data stays in sync:
 - **Electron client:** the same app on the desktop, plus local features through IPC: an action log file, bank CSV import, report export (CSV/PDF), backups and desktop notifications.
 - **Android app (Kotlin):** use SplitMate on the phone, with the same data.
 
-Full details of the functions and the API are in [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md).
+Full details of the functions and the API are in [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md). The presentation slides are in [docs/SplitMate-slides.pdf](docs/SplitMate-slides.pdf).
 
 ## Prerequisites & Build Tools
 
@@ -78,18 +78,26 @@ npm start
 
 The desktop app connects to the server at `http://127.0.0.1:3000`. If the server is not running, it shows a message and closes.
 
+> **Ubuntu 24.04 or newer:** if Electron stops with "The SUID sandbox helper binary was found, but is not configured correctly", run this once in `electron_src/splitmate-desktop`, then run `npm start` again:
+>
+> ```bash
+> sudo chown root:root node_modules/electron/dist/chrome-sandbox
+> sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+> ```
+
 Things to try in the desktop app:
 
 - Import a bank file: use `electron_src/splitmate-desktop/samples/bank-statement-december.csv`.
 - Export a monthly report as CSV or PDF.
-- Open the Log page to see every action you did (saved in `splitmate-log.txt` on your computer).
+- Open **Activity log** in the sidebar to see every action you did (saved in `splitmate-log.txt` on your computer).
 
 ### 4. Run the Android app
 
 1. Keep the server running.
 2. In Android Studio, choose **Open** and select the folder `android_src/SplitMateAndroid`.
-3. Wait for the Gradle sync to finish.
+3. Wait for the Gradle sync to finish. The first sync can take a few minutes while Android Studio downloads Gradle and the Android SDK.
 4. Start an emulator and press **Run**.
+5. Log in with a demo account. The server field on the login screen should be `http://10.0.2.2:3000`.
 
 The app connects to `http://10.0.2.2:3000`, which is the emulator's address for your PC. Cleartext HTTP is allowed in the app (`usesCleartextTraffic`).
 
