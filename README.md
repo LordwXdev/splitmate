@@ -118,6 +118,6 @@ This calls every endpoint on a separate test database, so your demo data is not 
 
 ## Presentation Video
 
-[![SplitMate presentation video](docs/screenshots/balances.png)](https://youtu.be/_U6b9TbXccg)
+[![SplitMate presentation video](docs/screenshots/balances.png)](https://youtu.be/HV_7gxxXYGQ)
 
 Click the image to watch the video.
